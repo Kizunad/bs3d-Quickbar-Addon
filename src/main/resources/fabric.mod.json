@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "bs3d_quickbar",
+  "version": "${version}",
+  "name": "Kizuna BS3D Quickbar Addon",
+  "authors": ["Kizunad"],
+  "description": "Accessories worn on the body and a quickbar that draws from them.\n挂在身上的剑匣、工具套、食物囊和医药匣，以及从挂件取用的快捷栏。",
+  "environment": "*",
+  "license": "MIT",
+  "custom": {"bs3d:item_registries": ["bs3d/quickbar/items.txtpb"]},
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": ">=0.161.0+26.2",
+    "backpack_storage_3d": "0.1.0",
+    "bs3d_gear": "*",
+    "meridian_human_host": "*",
+    "kizuna_players_animation": "*"
+  }
+}

@@ -1,0 +1,80 @@
+plugins {
+    alias(libs.plugins.fabric.loom)
+}
+
+group = 'dev.kizuna.bs3d.quickbar'
+version = '0.1.0'
+base.archivesName = 'bs3d-quickbar-addon'
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.wispforest.io/releases' }
+    // owo 0.13 依赖的 kdl4j 只发布在 JitPack。
+    maven { url = 'https://jitpack.io' }
+    mavenCentral()
+}
+
+dependencies {
+    // 26.x 不混淆：直接用官方名编译，没有映射，模组依赖也不经重映射。
+    minecraft libs.minecraft
+    implementation libs.fabric.loader
+    implementation libs.fabric.api
+    implementation libs.protobuf.java
+    implementation 'dev.kizuna.backpack3d:server'
+    implementation 'dev.kizuna.backpack3d:client'
+    implementation 'dev.kizuna.inventoryui:kizuna-inventory-ui-framework'
+    implementation 'dev.kizuna.inventoryui:server'
+    implementation libs.owo
+    implementation libs.tomlj
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = libs.versions.java.get().toInteger()
+    options.encoding = 'UTF-8'
+}
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(libs.versions.java.get()) }
+}
+processResources {
+    inputs.property 'version', project.version
+    def preserveJsonEscapes = true
+    inputs.property 'preserveJsonEscapes', preserveJsonEscapes
+    filesMatching('fabric.mod.json') {
+        expand([version: project.version]) { escapeBackslash = preserveJsonEscapes }
+    }
+}
+jar { from('LICENSE') }
+
+// 第一批挂件的服务端验收：真服务器加载清单、标签、直挂规则和配方后逐项核对，正式包不含这里的代码。
+sourceSets.create('gametest') {
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+}
+
+loom {
+    mods {
+        bs3d_quickbar { sourceSet sourceSets.main }
+        bs3d_quickbar_gametest { sourceSet sourceSets.gametest }
+    }
+    runs {
+        gametest {
+            server()
+            source sourceSets.gametest
+            // 每次用新的 -PgametestRun 名，新目录新世界，旧局的日志和世界原样留着。
+            runDir "build/gametest/${project.findProperty('gametestRun') ?: 'manual'}"
+            vmArg '-Dfabric-api.gametest'
+            vmArg '-Dfabric-api.gametest.report-file=results/gametest.xml'
+        }
+    }
+}
+
+dependencies {
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.launcher
+}
+// 单元测试只解析清单、不登记物品，不经 Fabric 加载器（本模组的硬依赖不在测试类路径上）。
+test { useJUnitPlatform() }

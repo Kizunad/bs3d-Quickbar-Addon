@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bs3d_quickbar:item/medicine_case"
+  }
+}

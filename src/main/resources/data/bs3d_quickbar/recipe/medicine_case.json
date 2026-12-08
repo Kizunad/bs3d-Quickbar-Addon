@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {"P": "#minecraft:planks", "L": "minecraft:leather", "G": "minecraft:glass_bottle"},
+  "pattern": ["PLP", "PGP"],
+  "result": {"id": "bs3d_quickbar:medicine_case"}
+}

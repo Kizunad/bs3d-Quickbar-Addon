@@ -1,0 +1,77 @@
+# 第一批挂件。层、骨、颜色和基础取用刻数照设计书第 7 段；肌肉照 orch 定第 2 条，用经脉人体的肌肉 ID。
+# 人体附属暂无三角肌、腹斜肌：「肩」取胸大肌，「腰」取臀大肌，「躯干」取两侧胸大肌；人体补上后改这里。
+# 模型、组图标和取用剪辑在第 5、6 刀做，这里先占好各自的 ID，每件一套，不共用。
+version: 1
+items {
+  id: "bs3d_quickbar:sword_case"
+  accessory {
+    title: "剑匣"
+    model: "bs3d_quickbar:sword_case"
+    binding { layer: "acc_back_right" bone: "chest" offset { y: -0.094 z: 0.156 } rotation { z: 34 } }
+    offset_with_pack { y: -0.094 z: 0.531 }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    color: "#D2504B"
+    icon: "bs3d_quickbar:group/sword_case"
+    draw_ticks: 8
+    draw_animation: "bs3d_quickbar:draw_sword_case"
+    draw_muscles: "right_pectoralis_major"
+    draw_muscles: "right_triceps_brachii"
+    draw_muscles: "right_biceps_brachii"
+  }
+}
+items {
+  id: "bs3d_quickbar:tool_roll"
+  accessory {
+    title: "工具套"
+    model: "bs3d_quickbar:tool_roll"
+    binding { layer: "acc_right_thigh" bone: "r_thigh" offset { x: 0.14 y: 0.0 z: 0.0 } }
+    slots { filter { tag: "minecraft:pickaxes" } max_count: 1 outline: "bs3d_quickbar:slot/pickaxe" }
+    slots { filter { tag: "minecraft:axes" } max_count: 1 outline: "bs3d_quickbar:slot/axe" }
+    slots { filter { tag: "minecraft:shovels" } max_count: 1 outline: "bs3d_quickbar:slot/shovel" }
+    slots { filter { tag: "minecraft:hoes" } max_count: 1 outline: "bs3d_quickbar:slot/hoe" }
+    slots { filter { item: "minecraft:shears" } max_count: 1 outline: "bs3d_quickbar:slot/shears" }
+    color: "#E0B040"
+    icon: "bs3d_quickbar:group/tool_roll"
+    draw_ticks: 6
+    draw_animation: "bs3d_quickbar:draw_tool_roll"
+    draw_muscles: "right_biceps_brachii"
+    draw_muscles: "right_brachioradialis"
+    draw_muscles: "right_gluteus_maximus"
+  }
+}
+items {
+  id: "bs3d_quickbar:food_pouch"
+  accessory {
+    title: "食物囊"
+    model: "bs3d_quickbar:food_pouch"
+    binding { layer: "acc_left_hip" bone: "pelvis" offset { x: -0.12 y: -0.04 z: 0.1 } }
+    slots { filter { component: "minecraft:food" } }
+    slots { filter { component: "minecraft:food" } }
+    slots { filter { component: "minecraft:food" } }
+    color: "#6FBF5A"
+    icon: "bs3d_quickbar:group/food_pouch"
+    draw_ticks: 6
+    draw_animation: "bs3d_quickbar:draw_food_pouch"
+    draw_muscles: "left_biceps_brachii"
+    draw_muscles: "left_brachioradialis"
+  }
+}
+items {
+  id: "bs3d_quickbar:medicine_case"
+  accessory {
+    title: "医药匣"
+    model: "bs3d_quickbar:medicine_case"
+    binding { layer: "acc_left_arm" bone: "l_upper_arm" offset { x: -0.08 y: 0.0 z: 0.0 } }
+    slots { filter { tag: "bs3d_quickbar:medicine" } }
+    slots { filter { tag: "bs3d_quickbar:medicine" } }
+    slots { filter { tag: "bs3d_quickbar:medicine" } }
+    color: "#B57EDC"
+    icon: "bs3d_quickbar:group/medicine_case"
+    draw_ticks: 6
+    draw_animation: "bs3d_quickbar:draw_medicine_case"
+    draw_muscles: "right_pectoralis_major"
+    draw_muscles: "right_biceps_brachii"
+    draw_muscles: "right_brachioradialis"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {"L": "minecraft:leather", "P": "#minecraft:planks", "S": "minecraft:string"},
+  "pattern": ["SL", "PL", "PL"],
+  "result": {"id": "bs3d_quickbar:sword_case"}
+}

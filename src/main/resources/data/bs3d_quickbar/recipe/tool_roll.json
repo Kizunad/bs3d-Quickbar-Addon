@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {"L": "minecraft:leather", "S": "minecraft:string", "N": "minecraft:iron_nugget"},
+  "pattern": ["LNL", "LSL"],
+  "result": {"id": "bs3d_quickbar:tool_roll"}
+}

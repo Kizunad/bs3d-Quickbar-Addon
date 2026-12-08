@@ -1,0 +1,131 @@
+package dev.kizuna.bs3d.quickbar;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.kizuna.backpack3d.item.AccessoryLayers;
+import dev.kizuna.backpack3d.item.AccessoryType;
+import dev.kizuna.backpack3d.item.ItemRegistrations;
+import dev.kizuna.backpack3d.item.SlingRules;
+import dev.kizuna.backpack3d.server.SlingRuleLoader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.SharedConstants;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** 发行包里的第一批挂件、直挂规则、配方和语言文件彼此对得上；各件的图标、剪辑、模型和颜色都不借别件的。 */
+class QuickbarDataTest {
+    private static final List<String> ITEMS = List.of("sword_case", "tool_roll", "food_pouch", "medicine_case");
+    private static final List<String> SLINGS = List.of("bow", "crossbow");
+    private static final Map<String, String> LAYERS = Map.of(
+            "sword_case", AccessoryLayers.BACK_RIGHT,
+            "tool_roll", AccessoryLayers.RIGHT_THIGH,
+            "food_pouch", AccessoryLayers.LEFT_HIP,
+            "medicine_case", AccessoryLayers.LEFT_ARM);
+    private static final Map<Identifier, AccessoryType> TYPES = new HashMap<>();
+    private static final List<SlingRules.Rule> RULES = new ArrayList<>();
+
+    @BeforeAll
+    static void load() throws IOException {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        // 只解析、只校验，不登记物品：单元测试不经 Fabric 加载器。
+        TYPES.putAll(ItemRegistrations.accessoryTypes("bs3d/quickbar/items.txtpb", text("/bs3d/quickbar/items.txtpb")));
+        for (String sling : SLINGS) {
+            Identifier file = Identifier.fromNamespaceAndPath("bs3d_quickbar", "bs3d/slings/" + sling + ".json");
+            RULES.add(SlingRuleLoader.parse(file, json("/data/bs3d_quickbar/bs3d/slings/" + sling + ".json")));
+        }
+    }
+
+    @Test
+    void manifestRegistersFourAccessoriesOnTheirDesignedLayers() {
+        assertEquals(Set.copyOf(ITEMS.stream().map(QuickbarDataTest::id).toList()), TYPES.keySet());
+        for (String item : ITEMS) {
+            AccessoryType type = type(id(item));
+            assertNotNull(type, item);
+            assertEquals(LAYERS.get(item), type.layer(), item);
+        }
+        assertEquals(5, type(id("tool_roll")).slots().size());
+        assertEquals(2, type(id("sword_case")).slots().size());
+    }
+
+    @Test
+    void slingRulesHangBowAndCrossbowOnTheLeftBack() {
+        assertEquals(2, RULES.size());
+        for (var rule : RULES) {
+            assertEquals(AccessoryLayers.BACK_LEFT, rule.type().layer());
+            assertEquals(1, rule.type().slots().size());
+        }
+    }
+
+    @Test
+    void everyAccessoryHasItsOwnIconClipAndModel() {
+        // 共同规矩：图标、动作各件各一套。直挂规则没有模型（就是物品自己），只比图标和剪辑。
+        List<AccessoryType> types = new ArrayList<>();
+        ITEMS.forEach(item -> types.add(type(id(item))));
+        RULES.forEach(rule -> types.add(rule.type()));
+        Set<String> icons = new HashSet<>();
+        Set<String> clips = new HashSet<>();
+        Set<String> models = new HashSet<>();
+        Set<String> outlines = new HashSet<>();
+        for (AccessoryType type : types) {
+            assertTrue(icons.add(type.icon()), "图标重复：" + type.icon());
+            assertTrue(clips.add(type.drawAnimation()), "取用剪辑重复：" + type.drawAnimation());
+            if (!type.sling()) {
+                assertTrue(models.add(type.model()), "模型重复：" + type.model());
+            }
+            for (var slot : type.slots()) {
+                if (!slot.getOutline().isEmpty()) {
+                    assertTrue(outlines.add(slot.getOutline()), "底图重复：" + slot.getOutline());
+                }
+            }
+        }
+        assertEquals(5, outlines.size());
+    }
+
+    @Test
+    void recipesAndLanguageCoverEveryItem() throws IOException {
+        JsonObject zh = json("/assets/bs3d_quickbar/lang/zh_cn.json");
+        JsonObject en = json("/assets/bs3d_quickbar/lang/en_us.json");
+        assertEquals(zh.keySet(), en.keySet());
+        for (String item : ITEMS) {
+            String key = "item.bs3d_quickbar." + item;
+            assertTrue(zh.has(key) && en.has(key), key);
+            JsonObject recipe = json("/data/bs3d_quickbar/recipe/" + item + ".json");
+            assertEquals(id(item).toString(), recipe.getAsJsonObject("result").get("id").getAsString());
+            assertNotNull(QuickbarDataTest.class.getResource("/assets/bs3d_quickbar/textures/item/" + item + ".png"),
+                    item + " 缺物品贴图");
+        }
+        assertEquals(ITEMS.size(), zh.size());
+    }
+
+    private static AccessoryType type(Identifier item) {
+        return TYPES.get(item);
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath("bs3d_quickbar", path);
+    }
+
+    private static String text(String resource) throws IOException {
+        try (InputStream in = QuickbarDataTest.class.getResourceAsStream(resource)) {
+            assertNotNull(in, resource);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static JsonObject json(String resource) throws IOException {
+        return JsonParser.parseString(text(resource)).getAsJsonObject();
+    }
+}
