@@ -2,6 +2,7 @@ package dev.kizuna.bs3d.quickbar.clienttest;
 
 import dev.kizuna.backpack3d.client.AccessoryWheel;
 import dev.kizuna.backpack3d.client.VolumeModule;
+import dev.kizuna.backpack3d.client.VolumeScreen;
 import dev.kizuna.backpack3d.item.AccessoryLayers;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.server.HeldRedirect;
@@ -86,6 +87,22 @@ public final class AccessoryWheelRecording implements FabricClientGameTest {
             context.waitFor(client -> module().state().getAccessoriesCount() == 5);
             context.waitTicks(SETTLE);
             context.takeScreenshot("hud-vanilla");
+
+            // 背包三维页：人物脚下挂件条的每个标签前画组图标，展开工具套看空格底图。
+            context.runOnClient(client -> module().openVolume());
+            context.waitFor(client -> client.gui.screen() instanceof VolumeScreen);
+            context.waitTicks(SETTLE);
+            context.runOnClient(client -> {
+                var screen = (VolumeScreen) client.gui.screen();
+                module().state().getAccessoriesList().stream()
+                        .filter(accessory -> accessory.getIcon().endsWith("/tool_roll"))
+                        .findFirst()
+                        .ifPresent(accessory -> screen.openAccessory(accessory.getId()));
+            });
+            context.waitTicks(SETTLE);
+            context.takeScreenshot("strip-icons");
+            context.runOnClient(client -> client.gui.setScreen(null));
+            context.waitTicks(SETTLE);
 
             QuickSlotRef sword = slot(host, AccessoryLayers.BACK_RIGHT, 0);
             QuickSlotRef bread = slot(host, AccessoryLayers.LEFT_HIP, 0);
