@@ -77,6 +77,11 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // 同一个客户端测试模组里有两段录像，按 -Dbs3d_quickbar.clienttest 选；不写就是这一段（老的 accessory-draw 场景）。
+        String scene = System.getProperty("bs3d_quickbar.clienttest", "accessory-draw");
+        if (!"accessory-draw".equals(scene)) {
+            return;
+        }
         try (var world = context.worldBuilder().create()) {
             Files.createDirectories(SHOTS);
             world.getConnection().waitForChunksRender();
@@ -197,7 +202,7 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     }
 
     /** 在客户端线程按录像尺寸把当前画面重画一遍，存图异步进行，世界不多走一刻。 */
-    private static void capture(Minecraft client, Path path) {
+    static void capture(Minecraft client, Path path) {
         var renderer = client.gameRenderer;
         var window = client.getWindow();
         int shownWidth = window.getWidth();
@@ -269,7 +274,7 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     }
 
     /** 穿戴是前置状态，直接写存档，每次整套换掉；挂件栏还记着上一套的格，一起清掉。 */
-    private static void wear(ServerPlayer player, Item ranged) {
+    static void wear(ServerPlayer player, Item ranged) {
         ItemStack potion = PotionContents.createItemStack(Items.POTION, Potions.HEALING);
         var storage = (PlayerStorage) player;
         var data = storage.bs3d$getInventory();

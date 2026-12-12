@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 
 /**
  * 切到挂件格时播清单里的取用剪辑，剪辑的 equip 事件那一刻东西到手。快慢按 draw_muscles 此刻的爆发算，
@@ -16,6 +17,11 @@ final class DrawPlayback implements AccessoryDraw.Handler {
 
     @Override
     public int begin(ServerPlayer player, AccessoryDraw.Draw draw) {
+        if (draw.hand() == InteractionHand.OFF_HAND) {
+            // 主手拿不住、用副手取：该播左右镜像的同一段，但 PA 只按玩家自己的惯用手镜像，服务端没有「这一段镜像播」的口。
+            // 镜像口补上之前副手不播动作、立刻到手，不拿别的剪辑凑。
+            return 0;
+        }
         String id = clipId(draw);
         DrawClip clip = clips.computeIfAbsent(id, DrawClip::load);
         DrawTiming timing = DrawTiming.of(draw.type().drawTicks(), clip,

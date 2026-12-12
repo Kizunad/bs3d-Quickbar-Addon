@@ -92,6 +92,14 @@ class QuickbarDataTest {
             }
         }
         assertEquals(5, outlines.size());
+        // 清单点了名的精灵仓里得真有，不然轮盘上画成紫黑缺图格（12-13 弓、弩两张就漏过）。
+        Set<String> sprites = new HashSet<>(icons);
+        sprites.addAll(outlines);
+        for (String sprite : sprites) {
+            Identifier id = Identifier.parse(sprite);
+            String path = "/assets/" + id.getNamespace() + "/textures/gui/sprites/" + id.getPath() + ".png";
+            assertNotNull(QuickbarDataTest.class.getResource(path), "缺精灵：" + sprite);
+        }
     }
 
     @Test

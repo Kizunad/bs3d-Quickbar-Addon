@@ -86,6 +86,10 @@ loom {
             runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.modid=bs3d_quickbar_clienttest'
+            // 两段录像按场景选：accessory-draw（缺省）是取用动作，wheel 是第 7 刀挂件轮盘。
+            if (providers.gradleProperty('clienttestScene').isPresent()) {
+                vmArg "-Dbs3d_quickbar.clienttest=${providers.gradleProperty('clienttestScene').get()}"
+            }
             programArgs '--width', '1280', '--height', '720'
         }
     }
