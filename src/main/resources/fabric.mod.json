@@ -13,6 +13,10 @@
   "environment": "*",
   "license": "MIT",
   "icon": "assets/bs3d_quickbar/icon.png",
+  "entrypoints": {
+    "main": ["dev.kizuna.bs3d.quickbar.QuickbarMod"],
+    "client": ["dev.kizuna.bs3d.quickbar.client.QuickbarClient"]
+  },
   "custom": {"bs3d:item_registries": ["bs3d/quickbar/items.txtpb"]},
   "depends": {
     "fabricloader": ">=0.20.1",

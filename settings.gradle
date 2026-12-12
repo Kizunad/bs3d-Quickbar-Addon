@@ -12,3 +12,14 @@ rootProject.name = 'bs3d-quickbar-addon'
 kizunaWorkspace.includeSource('bs3d', [server: 'dev.kizuna.backpack3d:server', client: 'dev.kizuna.backpack3d:client'])
 kizunaWorkspace.includeSource('inventory-ui', ['': 'dev.kizuna.inventoryui:kizuna-inventory-ui-framework',
                                              server: 'dev.kizuna.inventoryui:server'])
+// 取用快慢按肌肉此刻的爆发算，走框架的身体规则；取用动作经 PA 服务端播。
+kizunaWorkspace.includeSource('framework', [server: 'local.meridian:server', client: 'local.meridian:client'])
+kizunaWorkspace.includeSource('players-animation', ['': 'dev.kizuna:kizuna-players-animation'])
+// 身上的挂件跟骨走 Gear 现成的刚性绑定（带 PA 这一帧的动作姿态）。
+kizunaWorkspace.includeSource('bs3d-gear', ['': 'dev.kizuna:kizuna-bs3d-gear-addon'])
+// GameTest 里有 Human 身体的假玩家，夹具在功法库。
+kizunaWorkspace.includeSource('technique', [
+        fabric: 'dev.kizuna.meridian.technique:fabric',
+        server: 'dev.kizuna.meridian.technique:server',
+        shared: 'dev.kizuna.meridian.technique:shared'
+])

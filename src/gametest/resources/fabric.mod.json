@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "bs3d_quickbar_gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["dev.kizuna.bs3d.quickbar.AccessoryDrawPlaybackGameTest"]
+  },
+  "depends": {
+    "bs3d_quickbar": "*"
+  }
+}

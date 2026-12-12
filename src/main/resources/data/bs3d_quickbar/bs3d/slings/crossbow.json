@@ -1,10 +1,10 @@
 {
   "item": "minecraft:crossbow",
-  "binding": {"layer": "acc_back_left", "bone": "chest", "offset": [0, -0.125, 0.344], "rotation": [0, 0, -79]},
-  "offset_with_pack": [0, -0.125, 0.719],
+  "binding": {"layer": "acc_back_left", "bone": "chest", "offset": [0, -0.125, 0.375], "rotation": [0, 0, -10]},
+  "offset_with_pack": [0, -0.125, 0.75],
   "color": "#4FA3D9",
   "icon": "bs3d_quickbar:group/crossbow",
-  "draw_ticks": 10,
+  "draw_ticks": 26,
   "draw_animation": "bs3d_quickbar:draw_crossbow",
   "draw_muscles": ["left_pectoralis_major", "left_biceps_brachii", "left_brachioradialis", "right_pectoralis_major"]
 }

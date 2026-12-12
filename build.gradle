@@ -26,6 +26,10 @@ dependencies {
     implementation 'dev.kizuna.inventoryui:server'
     implementation libs.owo
     implementation libs.tomlj
+    // 相邻仓都是必装模组，运行时由完整装配装入，这里只编译时读。
+    compileOnly('local.meridian:server') { transitive = false }
+    compileOnly('dev.kizuna:kizuna-players-animation') { transitive = false }
+    compileOnly('dev.kizuna:kizuna-bs3d-gear-addon') { transitive = false }
 }
 
 java {
@@ -49,25 +53,40 @@ processResources {
 }
 jar { from('LICENSE') }
 
-// 第一批挂件的服务端验收：真服务器加载清单、标签、直挂规则和配方后逐项核对，正式包不含这里的代码。
-sourceSets.create('gametest') {
-    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-    runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+// 验收代码，正式包不含：gametest 在真服务器里切格取用，clienttest 起真客户端把斜背和六段取用逐刻拍下来。
+sourceSets {
+    [gametest, clienttest].each {
+        it.compileClasspath += main.output + main.compileClasspath
+        it.runtimeClasspath += main.output + main.runtimeClasspath
+    }
 }
+
+apply from: new File(kizunaWorkspace.directory('framework'), 'scripts/full-assembly.gradle')
 
 loom {
     mods {
         bs3d_quickbar { sourceSet sourceSets.main }
         bs3d_quickbar_gametest { sourceSet sourceSets.gametest }
+        bs3d_quickbar_clienttest { sourceSet sourceSets.clienttest }
     }
     runs {
         gametest {
             server()
             source sourceSets.gametest
-            // 每次用新的 -PgametestRun 名，新目录新世界，旧局的日志和世界原样留着。
-            runDir "build/gametest/${project.findProperty('gametestRun') ?: 'manual'}"
+            runDir providers.gradleProperty('gametestRunDir').getOrElse('build/gametest')
             vmArg '-Dfabric-api.gametest'
             vmArg '-Dfabric-api.gametest.report-file=results/gametest.xml'
+            if (providers.gradleProperty('gametestFilter').isPresent()) {
+                vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('gametestFilter').get()}"
+            }
+        }
+        clientGametest {
+            client()
+            source sourceSets.clienttest
+            runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=bs3d_quickbar_clienttest'
+            programArgs '--width', '1280', '--height', '720'
         }
     }
 }
@@ -75,6 +94,27 @@ loom {
 dependencies {
     testImplementation libs.junit.jupiter
     testRuntimeOnly libs.junit.launcher
+    // 单测核对每段取用剪辑都在 PA 里、带 equip 事件、长度和清单的 draw_ticks 一致。
+    testImplementation('dev.kizuna:kizuna-players-animation') { transitive = false }
+    gametestImplementation('local.meridian:server') { transitive = false }
+    gametestImplementation('dev.kizuna:kizuna-players-animation') { transitive = false }
+    gametestImplementation testFixtures('dev.kizuna.meridian.technique:fabric')
 }
+
+tasks.named('runGametest') {
+    doFirst {
+        // 每局新建世界，旧目录里的实体和配置不带进来。
+        new File(file(providers.gradleProperty('gametestRunDir').getOrElse('build/gametest')), 'world').deleteDir()
+    }
+}
+
+tasks.named('runClientGametest') {
+    doFirst {
+        def directory = file(providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest'))
+        directory.mkdirs()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\nlang:zh_cn\n'
+    }
+}
+
 // 单元测试只解析清单、不登记物品，不经 Fabric 加载器（本模组的硬依赖不在测试类路径上）。
 test { useJUnitPlatform() }

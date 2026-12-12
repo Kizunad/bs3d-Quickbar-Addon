@@ -95,6 +95,30 @@ class QuickbarDataTest {
     }
 
     @Test
+    void drawTicksMatchTheClipAndTheItemArrivesPartWay() {
+        // draw_ticks 是常人做完整段的刻数：清单和 PA 剪辑的长度对不上，常人就会被无故放慢或跳帧。
+        List<AccessoryType> types = new ArrayList<>(TYPES.values());
+        RULES.forEach(rule -> types.add(rule.type()));
+        for (AccessoryType type : types) {
+            String id = Identifier.parse(type.drawAnimation()).getPath();
+            DrawClip clip = DrawClip.load(id);
+            assertEquals(type.drawTicks(), Math.round(clip.lengthTicks()), id);
+            assertTrue(clip.equipTicks() > 0 && clip.equipTicks() < clip.lengthTicks(), id);
+        }
+    }
+
+    @Test
+    void everyModelHasABodyGroupAndOneGroupPerSlot() throws IOException {
+        for (String item : ITEMS) {
+            List<String> groups = new ArrayList<>();
+            json("/bs3d/quickbar/models/" + item + ".bbmodel").getAsJsonArray("outliner")
+                    .forEach(group -> groups.add(group.getAsJsonObject().get("name").getAsString()));
+            assertEquals(QuickbarAppearance.SEGMENTS.get(item), groups, item);
+            assertEquals(type(id(item)).slots().size() + 1, groups.size(), item);
+        }
+    }
+
+    @Test
     void recipesAndLanguageCoverEveryItem() throws IOException {
         JsonObject zh = json("/assets/bs3d_quickbar/lang/zh_cn.json");
         JsonObject en = json("/assets/bs3d_quickbar/lang/en_us.json");
