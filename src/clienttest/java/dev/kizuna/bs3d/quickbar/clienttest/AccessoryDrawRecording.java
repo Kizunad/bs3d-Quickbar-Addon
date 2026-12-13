@@ -40,6 +40,7 @@ import net.minecraft.world.item.alchemy.Potions;
 /**
  * 真客户端逐刻连拍，一刻一帧，拿去拼 mp4。先拍斜背：剑匣右肩到左腰、弓左肩到右腰，站着绕一圈、走路、蹲着走。
  * 再拍六种挂件的取用：只切挂件栏的格，动作、快慢和到手时刻都由正式代码自己来，正面、右后各一遍。
+ * 吃的、喝的是一次性取用：到手就吃或喝，用完回原版栏；另拍一段饱着选面包，吃不下直接收回。
  * frames.tsv 逐帧记世界刻、主手里的东西和本人在播的剪辑。
  */
 public final class AccessoryDrawRecording implements FabricClientGameTest {
@@ -60,20 +61,35 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     private static final int LEAD = 6;
     // 最长的一段 26 刻，身体最差时放慢到 1.5 倍，再留几刻看拿稳。
     private static final int DRAW_FRAMES = 48;
+    // 到手后吃面包、喝药水照原版 32 刻，再留几刻看回原版栏。
+    private static final int USE_FRAMES = 40;
+    private static final int HUNGRY = 10;
+    private static final float HURT = 10;
 
-    private record Shot(String clip, String layer, Item expected) {}
+    /** 取用之后该看到什么。 */
+    private enum After { HELD, EATEN, DRUNK, REFUSED }
+
+    private record Shot(String clip, String layer, Item expected, After after) {
+        Shot(String clip, String layer, Item expected) {
+            this(clip, layer, expected, After.HELD);
+        }
+    }
 
     private static final List<Shot> FIRST = List.of(
             new Shot("draw_sword_case", AccessoryLayers.BACK_RIGHT, Items.IRON_SWORD),
             new Shot("draw_bow", AccessoryLayers.BACK_LEFT, Items.BOW),
             new Shot("draw_tool_roll", AccessoryLayers.RIGHT_THIGH, Items.IRON_PICKAXE),
-            new Shot("draw_food_pouch", AccessoryLayers.LEFT_HIP, Items.BREAD),
-            new Shot("draw_medicine_case", AccessoryLayers.LEFT_ARM, Items.POTION));
+            new Shot("draw_food_pouch", AccessoryLayers.LEFT_HIP, Items.BREAD, After.EATEN),
+            new Shot("draw_medicine_case", AccessoryLayers.LEFT_ARM, Items.POTION, After.DRUNK));
+    // 饱着选面包：动作照放，到手吃不下，面包收回、回原版栏。只拍正面。
+    private static final Shot FULL =
+            new Shot("draw_food_pouch", AccessoryLayers.LEFT_HIP, Items.BREAD, After.REFUSED);
     private static final List<Shot> SECOND = List.of(
             new Shot("draw_crossbow", AccessoryLayers.BACK_LEFT, Items.CROSSBOW));
 
     private final List<String> rows = new ArrayList<>();
     private long previous;
+    private Item ranged = Items.BOW;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -99,12 +115,14 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
                     client.gui.hud.toggle();
                 }
             });
-            host.runOnServer(server -> wear(player(server), Items.BOW));
+            host.runOnServer(server -> wear(player(server), ranged));
             home(context, host);
             slings(context, host);
             draws(context, host, FIRST);
-            host.runOnServer(server -> wear(player(server), Items.CROSSBOW));
+            ranged = Items.CROSSBOW;
+            host.runOnServer(server -> wear(player(server), ranged));
             draws(context, host, SECOND);
+            draw(context, host, FULL, "full", FRONT);
             // 截图是异步落盘的，关世界前等最后几张写完。
             context.waitTicks(SETTLE);
         } catch (IOException failure) {
@@ -151,24 +169,109 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
         for (int index = 0; index < LEAD; index++) {
             frame(context, host, name, index, camera);
         }
+        if (shot.after() != After.HELD) {
+            // 上一遍吃掉、喝掉了一份，格里换了东西；每遍都从装满的一套起。
+            host.runOnServer(server -> wear(player(server), ranged));
+        }
+        prepare(host, shot.after());
+        // 弓、弩是直接挂着的单件，不是登记挂件，没有格内份数可数。
+        int stocked = shot.after() == After.HELD ? 0 : host.computeOnServer(server -> stock(player(server), shot));
         int before = rows.size();
         host.runOnServer(server -> {
             var player = player(server);
             HeldRedirect.switchBar(player, true, QuickSlotRef.newBuilder()
                     .setAccessory(wornId(player, shot.layer())).setSlot(0).build());
         });
-        for (int index = LEAD; index < LEAD + DRAW_FRAMES; index++) {
+        int frames = DRAW_FRAMES + (shot.after() == After.EATEN || shot.after() == After.DRUNK ? USE_FRAMES : 0);
+        for (int index = LEAD; index < LEAD + frames; index++) {
             frame(context, host, name, index, camera);
         }
         writeRows();
-        if (rows.subList(before, rows.size()).stream().noneMatch(row -> row.contains(shot.clip() + "@"))) {
+        List<String> segment = rows.subList(before, rows.size());
+        if (segment.stream().noneMatch(row -> row.contains(shot.clip() + "@"))) {
             throw new AssertionError(name + "：切格后没播取用动作");
         }
-        boolean held = host.computeOnServer(server -> player(server).getMainHandItem().is(shot.expected()));
-        if (!held) {
-            throw new AssertionError(name + "：动作放完东西没到手");
+        if (shot.after() == After.HELD) {
+            boolean held = host.computeOnServer(server -> player(server).getMainHandItem().is(shot.expected()));
+            if (!held) {
+                throw new AssertionError(name + "：动作放完东西没到手");
+            }
+            host.runOnServer(server -> HeldRedirect.switchBar(player(server), false, null));
+            return;
         }
-        host.runOnServer(server -> HeldRedirect.switchBar(player(server), false, null));
+        check(host, name, shot, stocked, segment);
+    }
+
+    /** 一次性取用前把人弄成用得上的样子：饿一半、掉一半血；拍「吃不下」时喂饱。 */
+    private static void prepare(TestServerContext host, After after) {
+        host.runOnServer(server -> {
+            var player = player(server);
+            var food = player.getFoodData();
+            switch (after) {
+                case EATEN -> {
+                    food.setFoodLevel(HUNGRY);
+                    food.setSaturation(0);
+                }
+                case REFUSED -> food.setFoodLevel(20);
+                case DRUNK -> player.setHealth(HURT);
+                case HELD -> {}
+            }
+        });
+    }
+
+    /** 一次性取用放完：吃了喝了就少一份、饱食或血涨了；吃不下就一份不少、饱食不变；都已回原版栏、手里空着（喝完的空瓶除外，它进原版背包）。 */
+    private static void check(TestServerContext host, String name, Shot shot, int stocked, List<String> segment) {
+        String hand = BuiltInRegistries.ITEM.getKey(shot.expected()).getPath();
+        String failure = host.computeOnServer(server -> {
+            var player = player(server);
+            if (HeldRedirect.active(player)) {
+                return "没自动回原版栏";
+            }
+            // 喝完剩的空瓶放不回药匣那一格，按 HeldRedirect.set 进原版背包；原版背包先填选中的空格，所以多半就在主手。
+            int bottles = player.getInventory().countItem(Items.GLASS_BOTTLE);
+            ItemStack main = player.getMainHandItem();
+            if (!main.isEmpty() && !(shot.after() == After.DRUNK && main.is(Items.GLASS_BOTTLE))) {
+                return "回原版栏后主手不是原来的空手，而是 " + main;
+            }
+            if (shot.after() == After.DRUNK) {
+                if (bottles != 1) {
+                    return "喝完应多出一个空瓶进原版背包，现在有 " + bottles;
+                }
+                // 收掉空瓶，下一遍还从空手起。
+                var inventory = player.getInventory();
+                for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                    if (inventory.getItem(slot).is(Items.GLASS_BOTTLE)) {
+                        inventory.setItem(slot, ItemStack.EMPTY);
+                    }
+                }
+            }
+            int left = stock(player, shot);
+            return switch (shot.after()) {
+                case EATEN -> left != stocked - 1 ? "面包应少一个，前 " + stocked + " 后 " + left
+                        : player.getFoodData().getFoodLevel() <= HUNGRY ? "吃完饱食没涨" : null;
+                case DRUNK -> left != stocked - 1 ? "药水应少一瓶，前 " + stocked + " 后 " + left
+                        : player.getHealth() <= HURT ? "喝完血没涨" : null;
+                case REFUSED -> left != stocked ? "吃不下却少了面包，前 " + stocked + " 后 " + left
+                        : player.getFoodData().getFoodLevel() != 20 ? "吃不下饱食却变了" : null;
+                case HELD -> null;
+            };
+        });
+        if (failure != null) {
+            throw new AssertionError(name + "：" + failure);
+        }
+        // 吃、喝要拿在手里用一阵；吃不下是到手那一刻就收回，录像里看不到也对。
+        if (shot.after() != After.REFUSED && segment.stream().noneMatch(row -> row.split("\t")[2].equals(hand))) {
+            throw new AssertionError(name + "：吃喝时东西一直没在手上");
+        }
+    }
+
+    /** 这件挂件里还有几份要取的东西。 */
+    private static int stock(ServerPlayer player, Shot shot) {
+        var worn = ((PlayerStorage) player).bs3d$getInventory().getWornAccessoriesList().stream()
+                .filter(entry -> entry.getLayer().equals(shot.layer())).findFirst().orElseThrow();
+        ItemStack accessory = StackCodec.decode(worn.getStackNbt(), player.registryAccess());
+        return AccessoryItems.contents(accessory, player.registryAccess()).stream()
+                .filter(stack -> stack.is(shot.expected())).mapToInt(ItemStack::getCount).sum();
     }
 
     private static void home(ClientGameTestContext context, TestServerContext host) {
