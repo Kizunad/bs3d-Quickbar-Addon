@@ -47,6 +47,9 @@ import net.minecraft.world.phys.Vec3;
 public final class AccessoryDrawPlaybackGameTest {
     private static final BlockPos SPOT = new BlockPos(1, 2, 1);
     private static final String SWORD_CLIP = "draw_sword_case";
+    private static final Identifier SWORD_CASE = Identifier.fromNamespaceAndPath("bs3d_quickbar", "sword_case");
+    private static final Identifier MISSING_CLIP_CASE =
+            Identifier.fromNamespaceAndPath("bs3d_quickbar_gametest", "missing_clip_case");
     private static final int CASE_DRAW_TICKS = 25;
     // 上臂上限 15、前臂 12，各留 2 点，打不断也碰不到死线。
     private static final double UPPER_ARM_WOUND = 13;
@@ -109,6 +112,23 @@ public final class AccessoryDrawPlaybackGameTest {
         test.succeed();
     }
 
+    @GameTest
+    public void missingDrawClipHandsOverAtOnce(GameTestHelper test) {
+        // 清单里的取用剪辑 PA 没有：不抛、不播，切格照常做完，东西立刻到手；再切一次也一样（只记一次日志）。
+        var session = new Session(test);
+        String kit = session.wear(MISSING_CLIP_CASE, AccessoryLayers.BACK_RIGHT);
+        for (int round = 0; round < 2; round++) {
+            session.connection.packets().clear();
+            HeldRedirect.switchBar(session.player, true, ref(kit));
+            test.assertTrue(HeldRedirect.active(session.player), "缺剪辑时切格没做完");
+            test.assertTrue(session.plays().isEmpty(), "缺剪辑还发了播放包：" + session.plays());
+            test.assertTrue(session.player.getMainHandItem().is(Items.IRON_SWORD), "缺剪辑时剑没立刻到手");
+            HeldRedirect.switchBar(session.player, false, null);
+        }
+        session.close();
+        test.succeed();
+    }
+
     private static QuickSlotRef ref(String accessory) {
         return QuickSlotRef.newBuilder().setAccessory(accessory).setSlot(0).build();
     }
@@ -135,9 +155,13 @@ public final class AccessoryDrawPlaybackGameTest {
         }
 
         private String wearSwordCase() {
+            return wear(SWORD_CASE, AccessoryLayers.BACK_RIGHT);
+        }
+
+        private String wear(Identifier accessory, String layer) {
             // 穿戴是前置状态，直接写存档；切格走正式入口。
             var registries = player.registryAccess();
-            ItemStack swords = AccessoryItems.create(Identifier.fromNamespaceAndPath("bs3d_quickbar", "sword_case"));
+            ItemStack swords = AccessoryItems.create(accessory);
             AccessoryItems.setContents(swords, List.of(new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY), registries);
             String id = AccessoryItems.identity(swords);
             var storage = (PlayerStorage) player;
@@ -147,7 +171,7 @@ public final class AccessoryDrawPlaybackGameTest {
                     .setRevision(data.getRevision() + 1)
                     .addWornAccessories(WornAccessory.newBuilder().setId(id)
                             .setStackNbt(StackCodec.encode(swords, registries))
-                            .setLayer(AccessoryLayers.BACK_RIGHT).setBaseSize(Volumes.UNIT))
+                            .setLayer(layer).setBaseSize(Volumes.UNIT))
                     .build());
             return id;
         }

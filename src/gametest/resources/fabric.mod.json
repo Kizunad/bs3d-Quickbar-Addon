@@ -8,5 +8,8 @@
   },
   "depends": {
     "bs3d_quickbar": "*"
+  },
+  "custom": {
+    "bs3d:item_registries": ["bs3d/quickbar_gametest_items.txtpb"]
   }
 }
