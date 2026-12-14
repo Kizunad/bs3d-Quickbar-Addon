@@ -28,8 +28,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * 第 7 刀挂件轮盘的真客户端验收，一刻一帧拼 mp4，HUD 照常显示：
- * 身上没挂件时按 V 不弹轮盘、只给一句提示；穿上四件挂件和背上的弓后截原版快捷栏；
- * 按住 V 弹出轮盘，鼠标移到剑上（高亮），松开取剑，剑到手；再按住 V 选同一格收回；再选面包，到手就吃，吃完回原版栏。
+ * 身上没挂件时按轮盘键不弹轮盘、只给一句提示；穿上四件挂件和背上的弓后截原版快捷栏；
+ * 按住轮盘键弹出轮盘，鼠标移到剑上（高亮），松开取剑，剑到手；再按住轮盘键选同一格收回；再选面包，到手就吃，吃完回原版栏。
  * 光标用测试输入的真鼠标移动；若测试窗口没抓住鼠标、原版不转视角，就退回直接喂给轮盘，frames.tsv 第一行记用的是哪种。
  */
 public final class AccessoryWheelRecording implements FabricClientGameTest {
@@ -71,7 +71,7 @@ public final class AccessoryWheelRecording implements FabricClientGameTest {
             host.runOnServer(server -> player(server).getInventory().setItem(0, new ItemStack(Items.TORCH, 16)));
             context.waitTicks(SETTLE);
 
-            // 没挂件：按 V 不弹轮盘，屏幕上方给一句提示。
+            // 没挂件：按轮盘键不弹轮盘，屏幕上方给一句提示。
             context.getInput().holdKey(wheel().key());
             for (int frame = 0; frame < HOLD_FRAMES; frame++) {
                 frame(context, host, "none");
@@ -79,7 +79,7 @@ public final class AccessoryWheelRecording implements FabricClientGameTest {
             boolean opened = context.computeOnClient(client -> wheel().isOpen());
             context.getInput().releaseKey(wheel().key());
             if (opened) {
-                throw new AssertionError("身上没挂件按 V 也弹出了轮盘");
+                throw new AssertionError("身上没挂件按轮盘键也弹出了轮盘");
             }
             context.takeScreenshot("wheel-none");
 
@@ -139,7 +139,7 @@ public final class AccessoryWheelRecording implements FabricClientGameTest {
         System.out.println("BS3D_QUICKBAR_WHEEL_OK " + cursorPath);
     }
 
-    /** 按住 V，光标从中心推向目标格，停在那里几帧；check 为真时核对高亮的就是它。 */
+    /** 按住轮盘键，光标从中心推向目标格，停在那里几帧；check 为真时核对高亮的就是它。 */
     private void choose(ClientGameTestContext context, TestServerContext host, QuickSlotRef target, String name,
                         boolean check) {
         context.getInput().holdKey(wheel().key());
