@@ -1,0 +1,7 @@
+{
+  "values": [
+    "#minecraft:spears",
+    "minecraft:trident",
+    {"id": "#meridian:staves", "required": false}
+  ]
+}

@@ -6,10 +6,14 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "dev.kizuna.bs3d.quickbar.clienttest.AccessoryDrawRecording",
-      "dev.kizuna.bs3d.quickbar.clienttest.AccessoryWheelRecording"
+      "dev.kizuna.bs3d.quickbar.clienttest.AccessoryWheelRecording",
+      "dev.kizuna.bs3d.quickbar.clienttest.PolearmRecording"
     ]
   },
   "depends": {
     "bs3d_quickbar": "*"
-  }
+  },
+  "mixins": [
+    "bs3d_quickbar_clienttest.mixins.json"
+  ]
 }

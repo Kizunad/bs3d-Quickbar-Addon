@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.kizuna.bs3d.quickbar.clienttest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["RideCameraMixin"],
+  "injectors": {"defaultRequire": 1}
+}

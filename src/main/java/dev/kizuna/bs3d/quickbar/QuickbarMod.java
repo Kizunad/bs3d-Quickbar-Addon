@@ -8,6 +8,7 @@ public final class QuickbarMod implements ModInitializer {
     @Override
     public void onInitialize() {
         QuickbarAppearance.register();
+        PolearmAppearance.register();
         AccessoryDraw.register(new DrawPlayback());
     }
 }

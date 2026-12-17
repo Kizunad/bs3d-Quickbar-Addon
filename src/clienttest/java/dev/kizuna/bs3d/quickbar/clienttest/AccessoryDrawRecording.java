@@ -355,7 +355,7 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
         player.yBodyRotO = FACING;
     }
 
-    private static String playing(Minecraft client) {
+    static String playing(Minecraft client) {
         var playback = PlayerAnimationClient.PLAYBACK.player(client.player.getUUID());
         if (playback == null) {
             return "";

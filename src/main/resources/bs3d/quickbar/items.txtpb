@@ -80,3 +80,24 @@ items {
     draw_muscles: "right_brachioradialis"
   }
 }
+# 背枪带（0.1.2）：背后长兵层，在弓外面一层，比剑匣陡（z 20），杆头在右肩后上方、杆尾到左小腿。
+# 背着背包时竖插在背包右侧（rotation_with_pack 竖直），往上提一点，蹲下杆尾不戳地。
+items {
+  id: "bs3d_quickbar:spear_strap"
+  accessory {
+    title: "背枪带"
+    model: "bs3d_quickbar:spear_strap"
+    binding { layer: "acc_back_long" bone: "chest" offset { y: -0.094 z: 0.156 } rotation { z: 20 } }
+    offset_with_pack { x: -0.42 y: 0.106 z: 0.1 }
+    rotation_with_pack { z: 0 }
+    slots { filter { tag: "bs3d_quickbar:long_weapons" } max_count: 1 outline: "bs3d_quickbar:slot/long_weapon" }
+    color: "#8C6A3F"
+    icon: "bs3d_quickbar:group/spear_strap"
+    draw_ticks: 33
+    draw_animation: "bs3d_quickbar:draw_spear_strap"
+    asset { file: "models/spear_strap.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+    draw_muscles: "right_pectoralis_major"
+    draw_muscles: "right_triceps_brachii"
+    draw_muscles: "left_biceps_brachii"
+  }
+}

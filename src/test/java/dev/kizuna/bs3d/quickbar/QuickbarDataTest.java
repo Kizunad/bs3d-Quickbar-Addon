@@ -26,13 +26,14 @@ import org.junit.jupiter.api.Test;
 
 /** 发行包里的第一批挂件、直挂规则、配方和语言文件彼此对得上；各件的图标、剪辑、模型和颜色都不借别件的。 */
 class QuickbarDataTest {
-    private static final List<String> ITEMS = List.of("sword_case", "tool_roll", "food_pouch", "medicine_case");
+    private static final List<String> ITEMS = List.of("sword_case", "tool_roll", "food_pouch", "medicine_case", "spear_strap");
     private static final List<String> SLINGS = List.of("bow", "crossbow");
     private static final Map<String, String> LAYERS = Map.of(
             "sword_case", AccessoryLayers.BACK_RIGHT,
             "tool_roll", AccessoryLayers.RIGHT_THIGH,
             "food_pouch", AccessoryLayers.LEFT_HIP,
-            "medicine_case", AccessoryLayers.LEFT_ARM);
+            "medicine_case", AccessoryLayers.LEFT_ARM,
+            "spear_strap", AccessoryLayers.BACK_LONG);
     private static final Map<Identifier, AccessoryType> TYPES = new HashMap<>();
     private static final List<SlingRules.Rule> RULES = new ArrayList<>();
 
@@ -49,7 +50,7 @@ class QuickbarDataTest {
     }
 
     @Test
-    void manifestRegistersFourAccessoriesOnTheirDesignedLayers() {
+    void manifestRegistersFiveAccessoriesOnTheirDesignedLayers() {
         assertEquals(Set.copyOf(ITEMS.stream().map(QuickbarDataTest::id).toList()), TYPES.keySet());
         for (String item : ITEMS) {
             AccessoryType type = type(id(item));
@@ -58,6 +59,17 @@ class QuickbarDataTest {
         }
         assertEquals(5, type(id("tool_roll")).slots().size());
         assertEquals(2, type(id("sword_case")).slots().size());
+        // 背枪带一格；背着背包竖插（旋转换成竖直），别的挂件不写第二组旋转。
+        AccessoryType strap = type(id("spear_strap"));
+        assertEquals(1, strap.slots().size());
+        assertEquals(20f, strap.binding().getRotation().getZ());
+        assertNotNull(strap.rotationWithPack());
+        assertEquals(0f, strap.rotationWithPack().getZ());
+        for (String item : ITEMS) {
+            if (!item.equals("spear_strap")) {
+                assertNull(type(id(item)).rotationWithPack(), item);
+            }
+        }
     }
 
     @Test
@@ -91,7 +103,7 @@ class QuickbarDataTest {
                 }
             }
         }
-        assertEquals(5, outlines.size());
+        assertEquals(6, outlines.size());
         // 清单点了名的精灵仓里得真有，不然轮盘上画成紫黑缺图格（12-13 弓、弩两张就漏过）。
         Set<String> sprites = new HashSet<>(icons);
         sprites.addAll(outlines);
@@ -118,9 +130,13 @@ class QuickbarDataTest {
     @Test
     void everyModelHasABodyGroupAndOneGroupPerSlot() throws IOException {
         for (String item : ITEMS) {
-            List<String> groups = new ArrayList<>();
-            json("/bs3d/quickbar/models/" + item + ".bbmodel").getAsJsonArray("outliner")
-                    .forEach(group -> groups.add(group.getAsJsonObject().get("name").getAsString()));
+            List<String> groups = groups(item);
+            if (item.equals("spear_strap")) {
+                // 背枪带按格里是哪种长兵选段：模型得有带子和每一种兵器段，解析器点到的组都在模型里。
+                assertEquals(PolearmAppearance.groups(), groups);
+                PolearmAppearance.WEAPONS.values().forEach(segments -> assertTrue(groups.containsAll(segments)));
+                continue;
+            }
             assertEquals(QuickbarAppearance.SEGMENTS.get(item), groups, item);
             assertEquals(type(id(item)).slots().size() + 1, groups.size(), item);
         }
@@ -140,6 +156,29 @@ class QuickbarDataTest {
                     item + " 缺物品贴图");
         }
         assertEquals(ITEMS.size(), zh.size());
+    }
+
+    @Test
+    void spearStrapDrawsTheSegmentOfWhateverIsInIt() {
+        // 裸单测里物品组件没绑定，造不出 ItemStack：按物品 ID 测，ItemStack 那层只是取 ID。
+        assertEquals(List.of("strap"), PolearmAppearance.visibleFor(null));
+        assertEquals(List.of("strap", "shaft_spear", "head_iron"), PolearmAppearance.visibleFor("minecraft:iron_spear"));
+        assertEquals(List.of("strap", "shaft_spear", "head_netherite"),
+                PolearmAppearance.visibleFor("minecraft:netherite_spear"));
+        assertEquals(List.of("strap", "trident"), PolearmAppearance.visibleFor("minecraft:trident"));
+        // 标签里以后添的长兵没有专门一段：画成铁头矛，不让背上空着。
+        assertEquals(List.of("strap", "shaft_spear", "head_iron"), PolearmAppearance.visibleFor("minecraft:stick"));
+        // 表里每种长兵的段都在模型组里。
+        for (List<String> parts : PolearmAppearance.WEAPONS.values()) {
+            assertTrue(PolearmAppearance.groups().containsAll(parts), parts.toString());
+        }
+    }
+
+    private static List<String> groups(String item) throws IOException {
+        List<String> groups = new ArrayList<>();
+        json("/bs3d/quickbar/models/" + item + ".bbmodel").getAsJsonArray("outliner")
+                .forEach(group -> groups.add(group.getAsJsonObject().get("name").getAsString()));
+        return groups;
     }
 
     private static AccessoryType type(Identifier item) {

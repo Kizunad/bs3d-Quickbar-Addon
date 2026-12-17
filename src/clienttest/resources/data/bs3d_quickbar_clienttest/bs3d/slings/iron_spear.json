@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:iron_spear",
+  "binding": {"layer": "acc_back_long", "bone": "chest", "offset": [0.0, -0.094, 0.3], "rotation": [0, 0, 20]},
+  "offset_with_pack": [-0.42, 0.106, 0.3],
+  "rotation_with_pack": [0, 0, 0],
+  "color": "#8C8C8C",
+  "icon": "bs3d_quickbar:group/spear_strap",
+  "draw_ticks": 12,
+  "draw_animation": "bs3d_quickbar:draw_spear_strap",
+  "draw_muscles": ["right_pectoralis_major"]
+}
