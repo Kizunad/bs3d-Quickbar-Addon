@@ -5,6 +5,7 @@
 version: 1
 items {
   id: "bs3d_quickbar:sword_case"
+  description_translation_key: "item.bs3d_quickbar.sword_case.description"
   accessory {
     title: "剑匣"
     model: "bs3d_quickbar:sword_case"

@@ -155,7 +155,11 @@ class QuickbarDataTest {
             assertNotNull(QuickbarDataTest.class.getResource("/assets/bs3d_quickbar/textures/item/" + item + ".png"),
                     item + " 缺物品贴图");
         }
-        assertEquals(ITEMS.size(), zh.size());
+        // 除了各件的名字，只有剑匣带一句说明（和剧情剑鞘区分：两格），清单里要登记同一个键。
+        String description = "item.bs3d_quickbar.sword_case.description";
+        assertTrue(text("/bs3d/quickbar/items.txtpb").contains("description_translation_key: \"" + description + "\""));
+        assertTrue(zh.has(description), description);
+        assertEquals(ITEMS.size() + 1, zh.size());
     }
 
     @Test
