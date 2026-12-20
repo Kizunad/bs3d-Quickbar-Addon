@@ -94,6 +94,10 @@ class QuickbarDataTest {
         for (AccessoryType type : types) {
             assertTrue(icons.add(type.icon()), "图标重复：" + type.icon());
             assertTrue(clips.add(type.drawAnimation()), "取用剪辑重复：" + type.drawAnimation());
+            if (type.besideSling() != null) {
+                String beside = type.besideSling().getDrawAnimation();
+                assertTrue(clips.add(beside), "让位的取用剪辑重复：" + beside);
+            }
             if (!type.sling()) {
                 assertTrue(models.add(type.model()), "模型重复：" + type.model());
             }
@@ -119,6 +123,12 @@ class QuickbarDataTest {
         // draw_ticks 是常人做完整段的刻数：清单和 PA 剪辑的长度对不上，常人就会被无故放慢或跳帧。
         List<AccessoryType> types = new ArrayList<>(TYPES.values());
         RULES.forEach(rule -> types.add(rule.type()));
+        // 给同侧挎包让位的两件，让位后换的那一段也照同样的规矩核。
+        List<AccessoryType> yielding = types.stream().filter(type -> type.besideSling() != null)
+                .map(type -> type.drawnBeside(Set.of(type.besideSling().getSide()))).toList();
+        assertEquals(List.of("bs3d_quickbar:draw_food_pouch_beside", "bs3d_quickbar:draw_tool_roll_beside"),
+                yielding.stream().map(AccessoryType::drawAnimation).sorted().toList());
+        types.addAll(yielding);
         for (AccessoryType type : types) {
             String id = Identifier.parse(type.drawAnimation()).getPath();
             DrawClip clip = DrawClip.load(id);

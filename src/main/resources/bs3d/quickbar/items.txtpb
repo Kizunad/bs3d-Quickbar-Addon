@@ -30,7 +30,11 @@ items {
     model: "bs3d_quickbar:tool_roll"
     binding { layer: "acc_right_thigh" bone: "r_thigh" offset { x: -0.138 y: 0.06 } }
     # 右胯垂着挎包时转到大腿正面，缠腿的带子还绕着这条腿。
-    beside_sling { side: SLING_SIDE_RIGHT offset { x: 0.03 y: 0.06 z: -0.138 } rotation { y: -90 } }
+    beside_sling {
+      side: SLING_SIDE_RIGHT offset { x: 0.03 y: 0.06 z: -0.138 } rotation { y: -90 }
+      draw_animation: "bs3d_quickbar:draw_tool_roll_beside"
+      draw_ticks: 19
+    }
     slots { filter { tag: "minecraft:pickaxes" } max_count: 1 outline: "bs3d_quickbar:slot/pickaxe" }
     slots { filter { tag: "minecraft:axes" } max_count: 1 outline: "bs3d_quickbar:slot/axe" }
     slots { filter { tag: "minecraft:shovels" } max_count: 1 outline: "bs3d_quickbar:slot/shovel" }
@@ -53,7 +57,11 @@ items {
     model: "bs3d_quickbar:food_pouch"
     binding { layer: "acc_left_hip" bone: "pelvis" offset { x: 0.26 } }
     # 左胯垂着挎包时转到左前腰，贴着腰带。
-    beside_sling { side: SLING_SIDE_LEFT offset { x: 0.08 z: -0.14 } rotation { y: 90 } }
+    beside_sling {
+      side: SLING_SIDE_LEFT offset { x: 0.08 z: -0.14 } rotation { y: 90 }
+      draw_animation: "bs3d_quickbar:draw_food_pouch_beside"
+      draw_ticks: 20
+    }
     slots { filter { component: "minecraft:food" } }
     slots { filter { component: "minecraft:food" } }
     slots { filter { component: "minecraft:food" } }

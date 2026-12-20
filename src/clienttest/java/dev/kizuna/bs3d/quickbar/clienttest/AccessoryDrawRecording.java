@@ -96,8 +96,10 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     private record Beside(String name, Map<String, Mount> bags, float camera, Shot draw) {}
 
     private static final List<Beside> BESIDE = List.of(
-            new Beside("pi_kua_bao", Map.of("pi_kua_bao", Mount.TORSO_FRONT), -FRONT, FIRST.get(2)),
-            new Beside("bu_kua_bao", Map.of("bu_kua_bao", Mount.TORSO_FRONT), LEFT_REAR, FIRST.get(3)),
+            new Beside("pi_kua_bao", Map.of("pi_kua_bao", Mount.TORSO_FRONT), -FRONT,
+                    new Shot("draw_tool_roll_beside", AccessoryLayers.RIGHT_THIGH, Items.IRON_PICKAXE)),
+            new Beside("bu_kua_bao", Map.of("bu_kua_bao", Mount.TORSO_FRONT), LEFT_REAR,
+                    new Shot("draw_food_pouch_beside", AccessoryLayers.LEFT_HIP, Items.BREAD, After.EATEN)),
             new Beside("bu_kua_bao_pack", Map.of("bu_kua_bao", Mount.TORSO_FRONT, "mu_bei_xiang", Mount.TORSO_BACK),
                     LEFT_REAR, null),
             new Beside("pi_kua_bao_gourd", Map.of("pi_kua_bao", Mount.TORSO_FRONT, "yao_hu_lu", Mount.WAIST_RIGHT_FRONT),
@@ -113,7 +115,8 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         // 同一个客户端测试模组里有两段录像，按 -Dbs3d_quickbar.clienttest 选；不写就是这一段（老的 accessory-draw 场景）。
         String scene = System.getProperty("bs3d_quickbar.clienttest", "accessory-draw");
-        boolean beside = "sling-side".equals(scene);
+        boolean besideDraws = "sling-side-draw".equals(scene);
+        boolean beside = besideDraws || "sling-side".equals(scene);
         if (!"accessory-draw".equals(scene) && !beside) {
             return;
         }
@@ -136,7 +139,14 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
             });
             if (beside) {
                 for (Beside pair : BESIDE) {
-                    beside(context, host, pair);
+                    if (!besideDraws) {
+                        beside(context, host, pair);
+                    }
+                    if (pair.draw() != null) {
+                        besideDraw(context, host, pair, "front", FRONT, false);
+                        besideDraw(context, host, pair, "side", pair.camera(), false);
+                        besideDraw(context, host, pair, "walk", FRONT, true);
+                    }
                 }
                 context.waitTicks(SETTLE);
                 return;
@@ -156,7 +166,7 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
         }
     }
 
-    /** 同侧背着斜挎包，挂件让开：转一圈、走、蹲着走；写了取用的再从正面和挂件那一侧各拍一遍，手要够到新位置。 */
+    /** 同侧背着斜挎包，挂件让开：转一圈、走、蹲着走。 */
     private void beside(ClientGameTestContext context, TestServerContext host, Beside pair) {
         host.runOnServer(server -> wearBeside(player(server), pair));
         home(context, host);
@@ -168,29 +178,42 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
         walk(context, host, "beside_" + pair.name() + "_crouch", pair.camera(), true);
         // 挂件让到了身前，蹲下会碰腿，从正面也看一遍。
         walk(context, host, "beside_" + pair.name() + "_crouch_front", FRONT, true);
-        if (pair.draw() == null) {
-            return;
-        }
-        for (float camera : new float[] {FRONT, pair.camera()}) {
-            home(context, host);
-            host.runOnServer(server -> wearBeside(player(server), pair));
-            prepare(host, pair.draw().after());
-            String name = "beside_" + pair.name() + "_" + pair.draw().clip() + (camera == FRONT ? "-front" : "-side");
-            int before = rows.size();
-            for (int index = 0; index < LEAD + DRAW_FRAMES; index++) {
-                if (index == LEAD) {
-                    host.runOnServer(server -> HeldRedirect.switchBar(player(server), true, QuickSlotRef.newBuilder()
-                            .setAccessory(wornId(player(server), pair.draw().layer())).setSlot(0).build()));
-                }
-                frame(context, host, name, index, camera);
+    }
+
+    /** 让位时的取用：播的得是 beside_sling 里点名的那一段，手要够到新位置。walking 是边走边取，下身照走。 */
+    private void besideDraw(ClientGameTestContext context, TestServerContext host, Beside pair, String view, float camera,
+            boolean walking) {
+        Shot shot = pair.draw();
+        home(context, host);
+        host.runOnServer(server -> wearBeside(player(server), pair));
+        prepare(host, shot.after());
+        int stocked = shot.after() == After.HELD ? 0 : host.computeOnServer(server -> stock(player(server), shot));
+        String name = "beside_" + pair.name() + "_" + shot.clip() + "-" + view;
+        context.runOnClient(client -> client.options.keyUp.setDown(walking));
+        int before = rows.size();
+        int frames = LEAD + DRAW_FRAMES + (shot.after() == After.EATEN ? USE_FRAMES : 0);
+        for (int index = 0; index < frames; index++) {
+            if (index == LEAD) {
+                host.runOnServer(server -> HeldRedirect.switchBar(player(server), true, QuickSlotRef.newBuilder()
+                        .setAccessory(wornId(player(server), shot.layer())).setSlot(0).build()));
             }
-            writeRows();
-            if (rows.subList(before, rows.size()).stream().noneMatch(row -> row.contains(pair.draw().clip() + "@"))) {
-                throw new AssertionError(name + "：切格后没播取用动作");
+            frame(context, host, name, index, camera);
+        }
+        context.runOnClient(client -> client.options.keyUp.setDown(false));
+        writeRows();
+        List<String> segment = rows.subList(before, rows.size());
+        if (segment.stream().noneMatch(row -> row.contains(shot.clip() + "@"))) {
+            throw new AssertionError(name + "：切格后没播让位的取用动作");
+        }
+        if (shot.after() == After.HELD) {
+            if (!host.computeOnServer(server -> player(server).getMainHandItem().is(shot.expected()))) {
+                throw new AssertionError(name + "：动作放完东西没到手");
             }
             host.runOnServer(server -> HeldRedirect.switchBar(player(server), false, null));
-            context.waitTicks(SETTLE);
+        } else {
+            check(host, name, shot, stocked, segment);
         }
+        context.waitTicks(SETTLE);
     }
 
     private static void wearBeside(ServerPlayer player, Beside pair) {
