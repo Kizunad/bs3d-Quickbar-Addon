@@ -3,12 +3,16 @@ package dev.kizuna.bs3d.quickbar.clienttest;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.AccessoryLayers;
+import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.Volumes;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornAccessory;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.server.HeldRedirect;
 import dev.kizuna.backpack3d.server.PlayerStorage;
+import dev.kizuna.backpack3d.service.ContainerTree;
 import dev.kizuna.backpack3d.service.TransferService;
 import dev.kizuna.playeranimation.client.PlayerAnimationClient;
 import dev.kizuna.playeranimation.client.PlayerPlayback;
@@ -19,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -87,6 +92,19 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     private static final List<Shot> SECOND = List.of(
             new Shot("draw_crossbow", AccessoryLayers.BACK_LEFT, Items.CROSSBOW));
 
+    /** 斜挎包和同侧挂件同穿的一组；camera 是看得见那一侧的镜头偏航。 */
+    private record Beside(String name, Map<String, Mount> bags, float camera, Shot draw) {}
+
+    private static final List<Beside> BESIDE = List.of(
+            new Beside("pi_kua_bao", Map.of("pi_kua_bao", Mount.TORSO_FRONT), -FRONT, FIRST.get(2)),
+            new Beside("bu_kua_bao", Map.of("bu_kua_bao", Mount.TORSO_FRONT), LEFT_REAR, FIRST.get(3)),
+            new Beside("bu_kua_bao_pack", Map.of("bu_kua_bao", Mount.TORSO_FRONT, "mu_bei_xiang", Mount.TORSO_BACK),
+                    LEFT_REAR, null),
+            new Beside("pi_kua_bao_gourd", Map.of("pi_kua_bao", Mount.TORSO_FRONT, "yao_hu_lu", Mount.WAIST_RIGHT_FRONT),
+                    -FRONT, null),
+            new Beside("bu_kua_bao_gourd", Map.of("bu_kua_bao", Mount.TORSO_FRONT, "yao_hu_lu", Mount.WAIST_LEFT_BACK),
+                    LEFT_REAR, null));
+
     private final List<String> rows = new ArrayList<>();
     private long previous;
     private Item ranged = Items.BOW;
@@ -95,7 +113,8 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         // 同一个客户端测试模组里有两段录像，按 -Dbs3d_quickbar.clienttest 选；不写就是这一段（老的 accessory-draw 场景）。
         String scene = System.getProperty("bs3d_quickbar.clienttest", "accessory-draw");
-        if (!"accessory-draw".equals(scene)) {
+        boolean beside = "sling-side".equals(scene);
+        if (!"accessory-draw".equals(scene) && !beside) {
             return;
         }
         try (var world = context.worldBuilder().create()) {
@@ -115,6 +134,13 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
                     client.gui.hud.toggle();
                 }
             });
+            if (beside) {
+                for (Beside pair : BESIDE) {
+                    beside(context, host, pair);
+                }
+                context.waitTicks(SETTLE);
+                return;
+            }
             host.runOnServer(server -> wear(player(server), ranged));
             home(context, host);
             slings(context, host);
@@ -128,6 +154,58 @@ public final class AccessoryDrawRecording implements FabricClientGameTest {
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
+    }
+
+    /** 同侧背着斜挎包，挂件让开：转一圈、走、蹲着走；写了取用的再从正面和挂件那一侧各拍一遍，手要够到新位置。 */
+    private void beside(ClientGameTestContext context, TestServerContext host, Beside pair) {
+        host.runOnServer(server -> wearBeside(player(server), pair));
+        home(context, host);
+        for (int index = 0; index < TURN_FRAMES; index++) {
+            frame(context, host, "beside_" + pair.name() + "_turn", index, index * TURN_STEP);
+        }
+        writeRows();
+        walk(context, host, "beside_" + pair.name() + "_walk", pair.camera(), false);
+        walk(context, host, "beside_" + pair.name() + "_crouch", pair.camera(), true);
+        // 挂件让到了身前，蹲下会碰腿，从正面也看一遍。
+        walk(context, host, "beside_" + pair.name() + "_crouch_front", FRONT, true);
+        if (pair.draw() == null) {
+            return;
+        }
+        for (float camera : new float[] {FRONT, pair.camera()}) {
+            home(context, host);
+            host.runOnServer(server -> wearBeside(player(server), pair));
+            prepare(host, pair.draw().after());
+            String name = "beside_" + pair.name() + "_" + pair.draw().clip() + (camera == FRONT ? "-front" : "-side");
+            int before = rows.size();
+            for (int index = 0; index < LEAD + DRAW_FRAMES; index++) {
+                if (index == LEAD) {
+                    host.runOnServer(server -> HeldRedirect.switchBar(player(server), true, QuickSlotRef.newBuilder()
+                            .setAccessory(wornId(player(server), pair.draw().layer())).setSlot(0).build()));
+                }
+                frame(context, host, name, index, camera);
+            }
+            writeRows();
+            if (rows.subList(before, rows.size()).stream().noneMatch(row -> row.contains(pair.draw().clip() + "@"))) {
+                throw new AssertionError(name + "：切格后没播取用动作");
+            }
+            host.runOnServer(server -> HeldRedirect.switchBar(player(server), false, null));
+            context.waitTicks(SETTLE);
+        }
+    }
+
+    private static void wearBeside(ServerPlayer player, Beside pair) {
+        wear(player, Items.BOW);
+        var storage = (PlayerStorage) player;
+        var data = storage.bs3d$getInventory();
+        var next = data.toBuilder().setRevision(data.getRevision() + 1).clearWorn();
+        for (var bag : pair.bags().entrySet()) {
+            next.addWorn(WornContainer.newBuilder()
+                    .setStackNbt(StackCodec.encode(ContainerItems.create(
+                            Identifier.fromNamespaceAndPath("bs3d", bag.getKey())), player.registryAccess()))
+                    .setMount(bag.getValue())
+                    .setWaistAngleDegrees(ContainerTree.defaultAngle(bag.getValue())));
+        }
+        storage.bs3d$setInventory(next.build());
     }
 
     private void slings(ClientGameTestContext context, TestServerContext host) {
