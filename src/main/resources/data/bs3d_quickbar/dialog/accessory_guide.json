@@ -1,0 +1,109 @@
+{
+  "type": "minecraft:notice",
+  "title": {
+    "translate": "guide.bs3d_quickbar.accessories.title"
+  },
+  "body": [
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d_quickbar.accessories.note"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d_quickbar:sword_case"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d_quickbar.sword_case",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d_quickbar.sword_case.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d_quickbar:spear_strap"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d_quickbar.spear_strap",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d_quickbar.spear_strap.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d_quickbar:tool_roll"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d_quickbar.tool_roll",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d_quickbar.tool_roll.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d_quickbar:food_pouch"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d_quickbar.food_pouch",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d_quickbar.food_pouch.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d_quickbar:medicine_case"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d_quickbar.medicine_case",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d_quickbar.medicine_case.description"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

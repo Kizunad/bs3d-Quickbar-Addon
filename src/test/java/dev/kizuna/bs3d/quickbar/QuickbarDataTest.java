@@ -169,7 +169,21 @@ class QuickbarDataTest {
         String description = "item.bs3d_quickbar.sword_case.description";
         assertTrue(text("/bs3d/quickbar/items.txtpb").contains("description_translation_key: \"" + description + "\""));
         assertTrue(zh.has(description), description);
-        assertEquals(ITEMS.size() + 1, zh.size());
+        // 物品名以外允许出现的键，一张明确的清单：剑匣说明 + 暂停菜单挂件图鉴页的标题、说明和各件说明。
+        // 以后谁多塞一个键，这里照样会红。
+        Set<String> extras = Set.of(
+                description,
+                "guide.bs3d_quickbar.accessories.title",
+                "guide.bs3d_quickbar.accessories.note",
+                "item.bs3d_quickbar.spear_strap.description",
+                "item.bs3d_quickbar.tool_roll.description",
+                "item.bs3d_quickbar.food_pouch.description",
+                "item.bs3d_quickbar.medicine_case.description");
+        Set<String> expected = new HashSet<>(extras);
+        for (String item : ITEMS) {
+            expected.add("item.bs3d_quickbar." + item);
+        }
+        assertEquals(expected, zh.keySet());
     }
 
     @Test

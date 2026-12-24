@@ -4,5 +4,11 @@
   "item.bs3d_quickbar.tool_roll": "Leather Tool Roll",
   "item.bs3d_quickbar.food_pouch": "Ration Pouch",
   "item.bs3d_quickbar.medicine_case": "Wooden Medicine Case",
-  "item.bs3d_quickbar.spear_strap": "Polearm Sling"
+  "item.bs3d_quickbar.spear_strap": "Polearm Sling",
+  "guide.bs3d_quickbar.accessories.title": "Accessory Guide",
+  "guide.bs3d_quickbar.accessories.note": "Accessories hang at fixed places on the body. They are not packs: each slot holds one item, which you draw straight from the accessory bar. Each body spot takes only one accessory at a time.",
+  "item.bs3d_quickbar.spear_strap.description": "A strap worn across the back with a single slot, holding one long weapon.",
+  "item.bs3d_quickbar.tool_roll.description": "A roll wound around the right leg with five slots: pickaxe, axe, shovel, hoe and shears each take one.",
+  "item.bs3d_quickbar.food_pouch.description": "A small pouch on the left hip with three slots, holding only things you can eat.",
+  "item.bs3d_quickbar.medicine_case.description": "A small case strapped to the left upper arm with three slots, for potions and milk, and for medical supplies such as cloth strips, bandages, wound salve and splints."
 }

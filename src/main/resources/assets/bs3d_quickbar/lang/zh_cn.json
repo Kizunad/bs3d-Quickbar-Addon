@@ -4,5 +4,11 @@
   "item.bs3d_quickbar.tool_roll": "工具套",
   "item.bs3d_quickbar.food_pouch": "食物囊",
   "item.bs3d_quickbar.medicine_case": "医药匣",
-  "item.bs3d_quickbar.spear_strap": "背枪带"
+  "item.bs3d_quickbar.spear_strap": "背枪带",
+  "guide.bs3d_quickbar.accessories.title": "挂件图鉴",
+  "guide.bs3d_quickbar.accessories.note": "挂件挂在身上固定的地方，不是背包：里头每一格放一件东西，从挂件栏直接拿到手上用。每个部位同时只能挂一件。",
+  "item.bs3d_quickbar.spear_strap.description": "背在身后的皮带，只有一格，挂一杆长兵器。",
+  "item.bs3d_quickbar.tool_roll.description": "缠在右腿上的卷套，五格，镐、斧、锹、锄、剪刀各占一格。",
+  "item.bs3d_quickbar.food_pouch.description": "挂在左胯的小囊，三格，只放能吃的东西。",
+  "item.bs3d_quickbar.medicine_case.description": "绑在左上臂的小匣，三格，放药水、牛奶一类喝下去的东西，也放布条、绷带、金疮药、夹板这些医疗用品。"
 }
